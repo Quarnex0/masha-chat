@@ -424,9 +424,15 @@
   function cleanAiText(raw){
     if(!raw) return '';
     let t = String(raw).replace(/<think>[\s\S]*?<\/think>/gi, ' ').replace(/\s+/g, ' ').trim();
-    t = t.replace(/^["«»“”]+|["«»“”]+$/g, '').replace(/^(любимый|маша|он|она)\s*:\s*/i, '').trim();
+    t = t.replace(/^["«»“”'`]+|["«»“”'`]+$/g, '').replace(/^(любимый|маша|он|она|assistant|user)\s*:\s*/i, '').trim();
     if(!t) return '';
-    if(/языкова(я|я) модель|искусственн(ый|ого) интеллект|чат-?бот|\bLLM\b|\bAI\b/i.test(t)) return '';
+    // мусор/не тот язык/сломанный ответ от бесплатной модели
+    if(/[\u3400-\u9FFF\uF900-\uFAFF\u3040-\u30FF\uAC00-\uD7AF]/.test(t)) return '';
+    if(/[�]/.test(t)) return '';
+    if(/языкова(я|я) модель|искусственн(ый|ого) интеллект|чат-?бот|as an ai|language model|\bLLM\b|\bAI assistant\b/i.test(t)) return '';
+    const cyr = (t.match(/[А-Яа-яЁё]/g) || []).length;
+    const latin = (t.match(/[A-Za-z]/g) || []).length;
+    if(cyr < 6 && latin > cyr) return '';
     if(t.length > 420){
       const cut = t.slice(0, 420);
       const end = Math.max(cut.lastIndexOf('.'), cut.lastIndexOf('!'), cut.lastIndexOf('?'), cut.lastIndexOf('…'));
