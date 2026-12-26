@@ -1,11 +1,11 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="ru">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#070a1c">
-  <meta name="description" content="Наши сообщения — маленькая переписка для Маши.">
-  <title>Наши сообщения ♥</title>
+  <meta name="description" content="РќР°С€Рё СЃРѕРѕР±С‰РµРЅРёСЏ вЂ” РјР°Р»РµРЅСЊРєР°СЏ РїРµСЂРµРїРёСЃРєР° РґР»СЏ РњР°С€Рё.">
+  <title>РќР°С€Рё СЃРѕРѕР±С‰РµРЅРёСЏ в™Ґ</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Marck+Script&family=Onest:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
@@ -13,9 +13,9 @@
   <link rel="icon" type="image/png" href="favicon.png">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="Наши ♥">
+  <meta name="apple-mobile-web-app-title" content="РќР°С€Рё в™Ґ">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <link rel="stylesheet" href="styles.css?v=3">
+  <link rel="stylesheet" href="styles.css?v=4">
 </head>
 <body>
   <div class="aurora" aria-hidden="true">
@@ -29,12 +29,12 @@
 
   <div class="app" id="app">
     <header class="chat-head">
-      <a class="avatar" href="https://quarnex0.github.io/masha/" aria-label="Наш главный сайт" title="Наш главный сайт"><img src="avatar.jpg" alt="любимый" width="44" height="44"></a>
+      <a class="avatar" href="https://quarnex0.github.io/masha/" aria-label="РќР°С€ РіР»Р°РІРЅС‹Р№ СЃР°Р№С‚" title="РќР°С€ РіР»Р°РІРЅС‹Р№ СЃР°Р№С‚"><img src="avatar.jpg" alt="Р»СЋР±РёРјС‹Р№" width="44" height="44"></a>
       <div class="who">
-        <strong>любимый <span>♡</span></strong>
-        <span class="status" id="chatStatus"><i></i><b id="statusText">в сети</b></span>
+        <strong>Р»СЋР±РёРјС‹Р№ <span>в™Ў</span></strong>
+        <span class="status" id="chatStatus"><i></i><b id="statusText">РІ СЃРµС‚Рё</b></span>
       </div>
-      <button class="icon-btn" id="soundToggle" type="button" aria-label="Звук сообщений" title="Звук сообщений">
+      <button class="icon-btn" id="soundToggle" type="button" aria-label="Р—РІСѓРє СЃРѕРѕР±С‰РµРЅРёР№" title="Р—РІСѓРє СЃРѕРѕР±С‰РµРЅРёР№">
         <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
           <path d="M4 9.5v5h3.4l4.6 3.8V5.7L7.4 9.5H4z" fill="currentColor"/>
           <path class="wave w1" d="M15.2 9.2a4 4 0 0 1 0 5.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
@@ -47,25 +47,25 @@
     <main class="messages" id="messages" aria-live="polite"></main>
 
     <div class="skip-row" id="skipRow">
-      <button class="skip-btn" id="skipBtn" type="button">⚡ показать всё сразу</button>
+      <button class="skip-btn" id="skipBtn" type="button">вљЎ РїРѕРєР°Р·Р°С‚СЊ РІСЃС‘ СЃСЂР°Р·Сѓ</button>
     </div>
 
     <footer class="composer" id="composer">
-      <div class="reply-hint" id="replyHint">сообщения появятся сами…</div>
+      <div class="reply-hint" id="replyHint">СЃРѕРѕР±С‰РµРЅРёСЏ РїРѕСЏРІСЏС‚СЃСЏ СЃР°РјРёвЂ¦</div>
       <div class="reply-chips" id="replyChips" hidden>
-        <button type="button" data-reply="Я тебя тоже ♡">Я тебя тоже ♡</button>
-        <button type="button" data-reply="Обнимаю крепко ♡">Обнимаю крепко ♡</button>
-        <button type="button" data-reply="Спасибо, любимый ♡">Спасибо, любимый ♡</button>
+        <button type="button" data-reply="РЇ С‚РµР±СЏ С‚РѕР¶Рµ в™Ў">РЇ С‚РµР±СЏ С‚РѕР¶Рµ в™Ў</button>
+        <button type="button" data-reply="РћР±РЅРёРјР°СЋ РєСЂРµРїРєРѕ в™Ў">РћР±РЅРёРјР°СЋ РєСЂРµРїРєРѕ в™Ў</button>
+        <button type="button" data-reply="РЎРїР°СЃРёР±Рѕ, Р»СЋР±РёРјС‹Р№ в™Ў">РЎРїР°СЃРёР±Рѕ, Р»СЋР±РёРјС‹Р№ в™Ў</button>
       </div>
       <form class="composer-row" id="replyForm" autocomplete="off">
-        <input id="replyInput" type="text" placeholder="Твоё сообщение…" maxlength="160" disabled aria-label="Твоё сообщение">
-        <button type="submit" id="replySend" class="send-btn" aria-label="Отправить" disabled>
+        <input id="replyInput" type="text" placeholder="РўРІРѕС‘ СЃРѕРѕР±С‰РµРЅРёРµвЂ¦" maxlength="160" disabled aria-label="РўРІРѕС‘ СЃРѕРѕР±С‰РµРЅРёРµ">
+        <button type="submit" id="replySend" class="send-btn" aria-label="РћС‚РїСЂР°РІРёС‚СЊ" disabled>
           <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3.6 11.3 20 4l-4.4 16-4.2-6.3-7.8-2.4z" fill="currentColor"/></svg>
         </button>
       </form>
     </footer>
   </div>
 
-  <script src="script.js?v=3"></script>
+  <script src="script.js?v=4"></script>
 </body>
 </html>
