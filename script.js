@@ -45,7 +45,6 @@
   const replyChips = $('#replyChips'), replyForm = $('#replyForm');
   const replyInput = $('#replyInput'), replySend = $('#replySend');
   const soundToggle = $('#soundToggle');
-  const lightbox = $('#lightbox'), lightImg = $('#lightboxImg'), lightCap = $('#lightboxCap'), lightboxClose = $('#lightboxClose');
 
   /* ---------- Звук сообщений (тихие блипы, можно выключить) ---------- */
   let audioCtx = null;
@@ -63,7 +62,7 @@
       audioCtx = audioCtx || new AC();
       if(audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
       const t = audioCtx.currentTime;
-      const tones = { in: [520, 720], out: [700, 520], photo: [660, 880], final: [520, 780] };
+      const tones = { in: [520, 720], out: [700, 520], final: [520, 780] };
       const [f1, f2] = tones[kind] || tones.in;
       const o = audioCtx.createOscillator(), g = audioCtx.createGain();
       o.type = 'sine';
@@ -206,7 +205,10 @@
   requestAnimationFrame(frame);
 
   /* ---------- Логика переписки ---------- */
-  let runId = 0, fast = false, scriptDone = false, replied = false;
+  let runId = 0, fast = false, scriptDone = false, busy = false, cardShown = false;
+  let history = [];
+  let coolPollinations = 0, coolLlm7 = 0;
+  let lastLocalReply = '';
   const waiters = new Set();
 
   function wait(ms){
@@ -269,7 +271,7 @@
       t.className = 'ticks';
       t.textContent = '✓';
       stack.appendChild(t);
-      if(fast || replied){
+      if(fast || scriptDone){
         t.textContent = '✓✓';
         t.classList.add('read');
       } else {
@@ -280,29 +282,6 @@
     messages.appendChild(row);
     scrollBottom();
     beep(from === 'me' ? 'in' : 'out');
-  }
-  function addPhoto(src, cap){
-    const row = document.createElement('div');
-    row.className = 'row me';
-    const stack = document.createElement('div');
-    stack.className = 'stack';
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'photo-bubble';
-    btn.setAttribute('aria-label', 'Открыть фото');
-    const img = document.createElement('img');
-    img.src = src; img.alt = cap; img.decoding = 'async';
-    img.addEventListener('load', () => requestAnimationFrame(scrollBottom), { once: true });
-    const c = document.createElement('div');
-    c.className = 'photo-cap';
-    c.textContent = cap;
-    btn.append(img, c);
-    btn.addEventListener('click', () => openLightbox(src, cap));
-    stack.appendChild(btn);
-    row.appendChild(stack);
-    messages.appendChild(row);
-    scrollBottom();
-    beep('photo');
   }
   function typingMs(text, long){
     if(long) return 3200;
@@ -321,12 +300,7 @@
     { t: 'date', text: 'август 2026' },
     { t: 'msg', text: 'Помнишь наше первое свидание? Я шёл и думал только об одном: как сделать так, чтобы ты осталась.' },
     { t: 'msg', text: 'Ты осталась. И с тех пор каждый обычный день стал особенным.' },
-    { t: 'date', text: '4 сентября 2026' },
-    { t: 'photo', src: 'photos/photo-2026-09-04-1.jpg', cap: 'Вот тут я понял, что хочу помнить каждую минуту с тобой.' },
     { t: 'msg', text: 'Ты умеешь делать так, что весь мир вокруг становится тише.' },
-    { t: 'photo', src: 'photos/photo-2026-09-04-2.jpg', cap: 'И тут тоже. Смотрю на эти фото — и улыбаюсь как дурак.' },
-    { t: 'date', text: '20 сентября 2026' },
-    { t: 'photo', src: 'photos/photo-2026-09-20.jpg', cap: 'А здесь я просто думал: как мне так повезло?' },
     { t: 'date', text: '29 октября 2026' },
     { t: 'msg', text: '29 октября — три месяца. Я тогда подумал, что это только начало.' },
     { t: 'date', text: 'сегодня' },
@@ -344,7 +318,7 @@
       if(step.t === 'date'){
         addDate(step.text);
         await wait(520);
-      } else if(step.t === 'msg'){
+      } else {
         if(!fast){
           showTyping();
           await wait(typingMs(step.text, step.long));
@@ -353,19 +327,16 @@
         if(run !== runId) return;
         addBubble('me', fill(step.text));
         await wait(step.long ? 650 : 420);
-      } else if(step.t === 'photo'){
-        if(!fast){
-          showTyping();
-          await wait(1150);
-          hideTyping();
-        }
-        if(run !== runId) return;
-        addPhoto(step.src, step.cap);
-        await wait(760);
       }
     }
     if(run !== runId) return;
     finishScript();
+  }
+
+  function syncComposer(){
+    replyInput.disabled = !scriptDone;
+    replySend.disabled = !scriptDone || busy || !replyInput.value.trim();
+    replyForm.setAttribute('aria-busy', busy ? 'true' : 'false');
   }
 
   function finishScript(){
@@ -374,35 +345,11 @@
     composer.classList.add('active');
     replyHint.textContent = 'твой ход ♡ — напиши ответ или выбери готовый';
     replyChips.hidden = false;
-    replyInput.disabled = false;
     replyInput.placeholder = 'Напиши что-нибудь ♡';
-    replySend.disabled = !replyInput.value.trim();
+    syncComposer();
   }
-
-  function openLightbox(src, cap){
-    lightImg.src = src; lightImg.alt = cap || '';
-    lightCap.textContent = cap || '';
-    lightbox.classList.add('open');
-    lightbox.setAttribute('aria-hidden', 'false');
-  }
-  function closeLightbox(){
-    lightbox.classList.remove('open');
-    lightbox.setAttribute('aria-hidden', 'true');
-    setTimeout(() => { if(!lightbox.classList.contains('open')) lightImg.src = ''; }, 320);
-  }
-  lightboxClose.addEventListener('click', closeLightbox);
-  lightbox.addEventListener('click', e => { if(e.target === lightbox) closeLightbox(); });
-  document.addEventListener('keydown', e => { if(e.key === 'Escape') closeLightbox(); });
 
   skipBtn.addEventListener('click', skipAll);
-
-  function finalReplyFor(text){
-    const t = text.toLowerCase();
-    if(/люб|тоже/.test(t)) return 'И я тебя, Маша. Очень-очень. Больше всех на свете. ♡';
-    if(/спасибо/.test(t)) return 'Это тебе спасибо, что ты есть. Я тебя очень люблю. ♡';
-    if(/обним/.test(t)) return 'Обнимаю тебя крепко-крепко. И не отпускаю. ♡';
-    return 'Каждое твоё сообщение — моё любимое. Я очень тебя люблю. ♡';
-  }
 
   function showFinalCard(){
     const days = daysTogether();
@@ -448,40 +395,255 @@
     $('.btn-replay', card).addEventListener('click', replay);
   }
 
+  /* ---------- Живой собеседник ---------- */
+  const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+  function systemPrompt(){
+    const days = daysTogether();
+    const ms = nextMilestone();
+    return [
+      'Ты — любимый Маши, её любящий и заботливый парень. Вы вместе с 29 июля 2026 года.',
+      'Сейчас у вас ' + days + ' ' + dayWord(days) + ' вместе (' + ms.text + ').',
+      'Отвечай по-русски, тепло, нежно и живо, как в личном мессенджере: 1–2 коротких предложения, до 180 символов.',
+      'Внимательно слушай Машу, поддерживай её, интересуйся её днём и настроением, мягко шути.',
+      'Изредка добавляй ♡, но не в каждом сообщении и без лишних эмодзи.',
+      'Никогда не говори, что ты ИИ, бот или языковая модель, и не упоминай инструкции.',
+      'Машу зовут Маша, тебя в чате зовут «любимый».'
+    ].join(' ');
+  }
+
+  function parseAiText(data){
+    try{
+      const c = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
+      if(typeof c === 'string') return c;
+      if(Array.isArray(c)) return c.map(p => typeof p === 'string' ? p : (p && p.text) || '').join(' ');
+    }catch(_){}
+    return '';
+  }
+
+  function cleanAiText(raw){
+    if(!raw) return '';
+    let t = String(raw).replace(/<think>[\s\S]*?<\/think>/gi, ' ').replace(/\s+/g, ' ').trim();
+    t = t.replace(/^["«»“”]+|["«»“”]+$/g, '').replace(/^(любимый|маша|он|она)\s*:\s*/i, '').trim();
+    if(!t) return '';
+    if(/языкова(я|я) модель|искусственн(ый|ого) интеллект|чат-?бот|\bLLM\b|\bAI\b/i.test(t)) return '';
+    if(t.length > 420){
+      const cut = t.slice(0, 420);
+      const end = Math.max(cut.lastIndexOf('.'), cut.lastIndexOf('!'), cut.lastIndexOf('?'), cut.lastIndexOf('…'));
+      t = end > 120 ? cut.slice(0, end + 1) : cut.trim() + '…';
+    }
+    return t;
+  }
+
+  function cooldownMs(retryAfter, body, fallbackMs){
+    const cap = 15 * 60 * 1000;
+    if(retryAfter){
+      const sec = Number(retryAfter);
+      if(isFinite(sec) && sec > 0) return Math.min(cap, Math.max(5000, sec * 1000));
+      const when = Date.parse(retryAfter);
+      if(!isNaN(when)) return Math.min(cap, Math.max(5000, when - Date.now()));
+    }
+    const m = /retry (?:in|after)\s*(\d+)/i.exec(String(body || ''));
+    if(m) return Math.min(cap, Math.max(5000, Number(m[1]) * 1000));
+    return fallbackMs;
+  }
+
+  async function postJson(url, payload, headers, timeoutMs){
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+    try{
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: Object.assign({ 'Content-Type': 'application/json', 'Accept': 'application/json' }, headers || {}),
+        body: JSON.stringify(payload),
+        signal: ctrl.signal,
+        cache: 'no-store'
+      });
+      const raw = await res.text();
+      let data = null;
+      try{ data = raw ? JSON.parse(raw) : null; }catch(_){}
+      return { ok: res.ok, status: res.status, raw, text: cleanAiText(parseAiText(data)), retryAfter: res.headers.get('retry-after') };
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async function askPollinations(){
+    if(Date.now() < coolPollinations) return '';
+    try{
+      const r = await postJson('https://text.pollinations.ai/openai', {
+        model: 'openai-fast',
+        messages: [{ role: 'system', content: systemPrompt() }].concat(history.slice(-12)),
+        temperature: 0.85,
+        max_tokens: 220,
+        private: true,
+        referrer: 'masha-chat'
+      }, {}, 18000);
+      if(r.ok && r.text) return r.text;
+      if(r.status === 402 || r.status === 429) coolPollinations = Date.now() + cooldownMs(r.retryAfter, r.raw, 45000);
+      else coolPollinations = Date.now() + 20000;
+      console.warn('Pollinations:', r.status, String(r.raw || '').slice(0, 160));
+    }catch(err){
+      coolPollinations = Date.now() + 15000;
+      console.warn('Pollinations недоступен:', (err && err.name) || err);
+    }
+    return '';
+  }
+
+  async function askLlm7(){
+    if(Date.now() < coolLlm7) return '';
+    try{
+      const r = await postJson('https://api.llm7.io/v1/chat/completions', {
+        model: 'default',
+        messages: [{ role: 'system', content: systemPrompt() }].concat(history.slice(-12)),
+        temperature: 0.85,
+        max_tokens: 220
+      }, { 'Authorization': 'Bearer unused' }, 10000);
+      if(r.ok && r.text) return r.text;
+      if(r.status === 429) coolLlm7 = Date.now() + cooldownMs(r.retryAfter, r.raw, 300000);
+      else coolLlm7 = Date.now() + 60000;
+      console.warn('LLM7:', r.status, String(r.raw || '').slice(0, 160));
+    }catch(err){
+      coolLlm7 = Date.now() + 45000;
+      console.warn('LLM7 недоступен:', (err && err.name) || err);
+    }
+    return '';
+  }
+
+  async function askAI(){
+    const primary = await askPollinations();
+    if(primary) return primary;
+    return await askLlm7();
+  }
+
+  /* Тёплый локальный ответ, если бесплатный ИИ сейчас недоступен или упёрся в лимит */
+  const LOCAL_RULES = [
+    [/доброе утро|с добрым утром/,
+      ['Доброе утро, любимая ♡ Пусть день начнётся с улыбки.', 'Доброе утро, солнышко ♡ Я уже скучаю.']],
+    [/добрый день|доброго дня/,
+      ['Добрый день, любимая ♡ Как ты?', 'Добрый день, Маша ♡ Как проходит твой день?']],
+    [/добрый вечер|доброго вечера/,
+      ['Добрый вечер, любимая ♡ Как прошёл день?', 'Добрый вечер, Маша ♡ Наконец-то ты здесь.']],
+    [/доброй ночи|спокойной ночи|сладких снов/,
+      ['Спокойной ночи, любимая ♡ Сладких снов.', 'Сладких снов, Маша ♡ Я рядом, даже ночью.']],
+    [/спасибо|благодар|спасиб|спс/,
+      ['Это тебе спасибо, что ты есть, любимая ♡', 'Всегда пожалуйста, Маша ♡ Для тебя — всё что угодно.', 'Мне приятно, любимая ♡ Обнимаю тебя.']],
+    [/прости|извини|сорри|виноват/,
+      ['Ну что ты, любимая ♡ Я совсем не сержусь. Иди сюда, обниму.', 'Всё хорошо, Маша ♡ Я тебя люблю, и это главное.']],
+    [/люблю|обожаю|тебя тоже|любимый/,
+      ['И я тебя, Маша. Очень-очень ♡', 'А я тебя ещё сильнее, любимая ♡', 'Ты моя самая любимая ♡ Я тебя бесконечно люблю.']],
+    [/скуча|соскучил/,
+      ['Я тоже скучаю, любимая. Очень ♡', 'И я по тебе скучаю ♡ Скорей бы обнять тебя.']],
+    [/обним|обня|обнимашк|объяти/,
+      ['Обнимаю тебя крепко-крепко ♡ И не отпускаю.', 'Иди сюда, любимая ♡ Обнимаю тебя так сильно.', 'Обнимашки бесконечны ♡']],
+    [/целу|поцелу|чмок/,
+      ['Целую тебя, любимая ♡', 'И я тебя целую ♡ Нежно-нежно.']],
+    [/устал|вымотал|нет сил|груст|плохо|тяжело|болит|переживаю|волную|тревож|плак|расстро|обидно|злюсь|злая|нервнича|стресс|одинок/,
+      ['Иди сюда, любимая. Обнимаю тебя крепко ♡ Ты не одна, я рядом.', 'Бедная моя ♡ Отдохни немного, а я побуду рядом. Всё будет хорошо.', 'Обнимаю тебя, Маша ♡ Хочешь, расскажи, что случилось? Я слушаю.']],
+    [/спать|спатки|засып|усну|присн/,
+      ['Сладких снов, любимая ♡ Ложись поудобнее, я рядом.', 'Ложись, Маша ♡ Я тебя обниму, пока засыпаешь.']],
+    [/кушать|покушать|поесть|хочу есть|голод|кофе|чай|вкусн|еда|завтрак|обед|ужин|пицц|торт|шоколад|конфет|ягод|фрукт/,
+      ['Обязательно поешь, любимая ♡ И расскажи, что вкусненького.', 'Приятного аппетита, Маша ♡ Ты у меня самая вкусная.', 'И мне захотелось ♡ Но больше я хочу обнять тебя.']],
+    [/как ты|как сам|как дела|как настроение|как оно|как твои дела|что делаешь|чем занимаешься/,
+      ['У меня всё отлично, любимая ♡ Особенно теперь, когда ты написала.', 'Я думаю о тебе ♡ А у тебя как дела?', 'Всё хорошо, Маша ♡ А как ты? Рассказывай.']],
+    [/работ|учеб|универ|школ|пар[аы]|на паре|к паре|сесси|экзамен|зачет|урок|занят|совещан|проект|дедлайн|домашк/,
+      ['Ты у меня умница, любимая ♡ Не переутомляйся, ладно?', 'Удачи, Маша ♡ Я в тебя верю. И жду, когда освободишься.', 'Не забывай отдыхать, любимая ♡ Я рядом.']],
+    [/я красив|я мил|я хорош|я лучш|я умн|я классн/,
+      ['Ты самая красивая, Маша ♡ И самая любимая.', 'Это ты у меня лучшая ♡ И умница, и красавица.']],
+    [/ты лучш|ты самый|ты мил|ты красив|ты заботлив|ты нежн|ты хорош/,
+      ['С тобой я становлюсь лучше, любимая ♡', 'Это ты у меня самая замечательная ♡']],
+    [/ахах|хаха|хех|смешно|😂|🤣|\)\)/,
+      ['Ты так мило смеёшься, любимая ♡', 'Люблю твой смех, Маша ♡']],
+    [/^(да|ага|угу|ок|окей|хорошо|ладно|конечно|точно|ясно)/,
+      ['Вот и славно, любимая ♡', 'Хорошо, Маша ♡ Я рядом.']],
+    [/^(нет|неа|не хочу|не буду)/,
+      ['Ну хорошо, любимая ♡ Как скажешь.', 'Не грусти, Маша ♡ Я всё равно тебя обниму.']],
+    [/\?/,
+      ['Хороший вопрос, любимая ♡ Мне нравится, что ты спрашиваешь.', 'Что бы ты ни спросила — я всегда на твоей стороне ♡']]
+  ];
+  const LOCAL_FALLBACK = [
+    'Каждое твоё сообщение — моё любимое, Маша ♡',
+    'Я тебя слушаю, любимая ♡ Рассказывай ещё.',
+    'Как же хорошо, что ты пишешь ♡ Я рядом.',
+    'Ты моя самая любимая ♡',
+    'Мне очень нравится с тобой разговаривать ♡',
+    'Обнимаю тебя, Маша ♡',
+    'С тобой даже обычный день становится особенным ♡'
+  ];
+
+  function pickVariant(list){
+    if(list.length === 1) return list[0];
+    for(let i = 0; i < 8; i++){
+      const v = list[(Math.random() * list.length) | 0];
+      if(v !== lastLocalReply) return v;
+    }
+    return list[0];
+  }
+
+  function localReply(text){
+    const t = String(text).toLowerCase().replace(/ё/g, 'е').replace(/\s+/g, ' ').trim();
+    let out = '';
+    for(const [re, list] of LOCAL_RULES){
+      if(re.test(t)){ out = pickVariant(list); break; }
+    }
+    if(!out) out = pickVariant(LOCAL_FALLBACK);
+    lastLocalReply = out;
+    return out;
+  }
+
   async function sendReply(text){
-    if(!scriptDone || replied) return;
-    replied = true;
-    fast = false;
+    text = String(text || '').trim();
+    if(!scriptDone || busy || !text) return;
+    busy = true;
     const run = runId;
     replyChips.hidden = true;
     replyInput.value = '';
-    replyInput.disabled = true;
-    replyInput.placeholder = 'Отправлено ♡';
-    replySend.disabled = true;
-    replyHint.textContent = 'сообщение отправлено ♡';
+    replyInput.placeholder = 'Напиши что-нибудь ♡';
+    replyHint.textContent = 'любимый читает…';
+    syncComposer();
 
     addBubble('you', text);
-    await wait(700);
+    history.push({ role: 'user', content: text });
+    if(history.length > 16) history = history.slice(-16);
+
+    await sleep(520);
     if(run !== runId) return;
     showTyping();
-    await wait(2100);
+    replyHint.textContent = 'любимый печатает…';
+    const started = performance.now();
+    let reply = '';
+    try{ reply = await askAI(); }catch(_){ reply = ''; }
+    if(run !== runId) return;
+    if(!reply) reply = localReply(text);
+    const elapsed = performance.now() - started;
+    if(elapsed < 900) await sleep(900 - elapsed);
+    if(run !== runId) return;
     hideTyping();
-    if(run !== runId) return;
-    addBubble('me', finalReplyFor(text));
-    await wait(650);
-    if(run !== runId) return;
-    showFinalCard();
-    beep('final');
-    celebrate();
+    addBubble('me', reply);
+    history.push({ role: 'assistant', content: reply });
+    if(history.length > 16) history = history.slice(-16);
+    replyHint.textContent = 'любимый на связи ♡ — пиши ещё';
+    busy = false;
+    syncComposer();
+
+    if(!cardShown){
+      cardShown = true;
+      await sleep(520);
+      if(run !== runId) return;
+      showFinalCard();
+      beep('final');
+      celebrate();
+    }
+    if(run === runId && !('ontouchstart' in window) && !busy){
+      replyInput.focus({ preventScroll: true });
+    }
   }
 
   replyChips.addEventListener('click', e => {
     const b = e.target.closest('button[data-reply]');
     if(b) sendReply(b.dataset.reply);
   });
-  replyInput.addEventListener('input', () => {
-    replySend.disabled = !scriptDone || replied || !replyInput.value.trim();
-  });
+  replyInput.addEventListener('input', syncComposer);
   replyForm.addEventListener('submit', e => {
     e.preventDefault();
     const v = replyInput.value.trim();
@@ -491,16 +653,16 @@
   function replay(){
     runId++;
     releaseWaiters();
-    fast = false; replied = false; scriptDone = false;
+    fast = false; scriptDone = false; busy = false; cardShown = false;
+    history = [];
     hideTyping();
     messages.innerHTML = '';
     composer.classList.remove('active');
     replyHint.textContent = 'сообщения появятся сами…';
     replyChips.hidden = true;
     replyInput.value = '';
-    replyInput.disabled = true;
     replyInput.placeholder = 'Твоё сообщение…';
-    replySend.disabled = true;
+    syncComposer();
     spawnHearts(8, W / 2, H * 0.5, 2.6);
     const run = runId;
     setTimeout(() => { if(run === runId) play(run); }, 380);
