@@ -1,10 +1,10 @@
-﻿const CACHE = "masha-chat-v5";
+﻿const CACHE = "masha-chat-v6";
 
 const ASSETS = [
   "./",
-  "./index.html?v=5",
-  "./styles.css?v=5",
-  "./script.js?v=5",
+  "./index.html?v=6",
+  "./styles.css?v=6",
+  "./script.js?v=6",
   "./manifest.json",
   "./apple-touch-icon.png",
   "./icon-192.png",
@@ -53,7 +53,7 @@ self.addEventListener("fetch", (event) => {
         const copy = response.clone();
         caches.open(CACHE).then((cache) => cache.put(event.request, copy));
         return response;
-      }).catch(() => caches.match("./index.html?v=5"));
+      }).catch(() => caches.match("./index.html?v=6"));
     })
   );
 });
