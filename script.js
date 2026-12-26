@@ -510,7 +510,29 @@
     return '';
   }
 
+  async function askCustom(){
+    const url = (localStorage.getItem('masha-chat-ai-url') || '').trim();
+    const key = (localStorage.getItem('masha-chat-ai-key') || '').trim();
+    const model = (localStorage.getItem('masha-chat-ai-model') || '').trim() || 'gpt-4o-mini';
+    if(!url || !key) return '';
+    try{
+      const r = await postJson(url, {
+        model,
+        messages: [{ role: 'system', content: systemPrompt() }].concat(history.slice(-14)),
+        temperature: 0.85,
+        max_tokens: 260
+      }, { 'Authorization': 'Bearer ' + key }, 20000);
+      if(r.ok && r.text) return r.text;
+      console.warn('Custom AI:', r.status, String(r.raw || '').slice(0, 160));
+    }catch(err){
+      console.warn('Custom AI недоступен:', (err && err.name) || err);
+    }
+    return '';
+  }
+
   async function askAI(){
+    const custom = await askCustom();
+    if(custom) return custom;
     const primary = await askPollinations();
     if(primary) return primary;
     return await askLlm7();
