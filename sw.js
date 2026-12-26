@@ -1,18 +1,16 @@
-const CACHE = "masha-chat-v2";
+const CACHE = "masha-chat-v3";
 
 const ASSETS = [
   "./",
-  "./index.html?v=2",
-  "./styles.css?v=2",
-  "./script.js?v=2",
+  "./index.html?v=3",
+  "./styles.css?v=3",
+  "./script.js?v=3",
   "./manifest.json",
   "./apple-touch-icon.png",
   "./icon-192.png",
   "./icon-512.png",
   "./favicon.png",
-  "./photos/photo-2026-09-04-1.jpg",
-  "./photos/photo-2026-09-04-2.jpg",
-  "./photos/photo-2026-09-20.jpg",
+  "./avatar.jpg",
 ];
 
 self.addEventListener("install", (event) => {
@@ -55,7 +53,7 @@ self.addEventListener("fetch", (event) => {
         const copy = response.clone();
         caches.open(CACHE).then((cache) => cache.put(event.request, copy));
         return response;
-      }).catch(() => caches.match("./index.html?v=2"));
+      }).catch(() => caches.match("./index.html?v=3"));
     })
   );
 });
